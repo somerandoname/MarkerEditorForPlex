@@ -93,8 +93,43 @@ export function timeToMs(value, allowNegative=false) {
         }
 
         if (value.indexOf('.') === -1) {
-            // Raw milliseconds
-            return parseInt(value);
+            // Parse as HMS format without separators: [HH]MMSSMMM
+            // Last 3 digits = milliseconds, next 2 = seconds, next 2 = minutes, rest = hours
+            const trimmed = value.trim();
+            const isNegative = trimmed.startsWith('-');
+            const digits = trimmed.replace(/^-/, '');
+            
+            if (digits.length === 0) {
+                return NaN;
+            }
+            
+            // Pad to at least 5 digits to ensure we have SSMMM format
+            const padded = digits.padStart(5, '0');
+            let result = 0;
+            
+            // Extract milliseconds (last 3 digits)
+            const milliseconds = parseInt(padded.slice(-3));
+            result += milliseconds;
+            
+            // Extract seconds (2 digits before milliseconds)
+            const seconds = parseInt(padded.slice(-5, -3));
+            if (seconds >= 60) return NaN;
+            result += seconds * 1000;
+            
+            // Extract minutes (2 digits before seconds, if present)
+            if (padded.length > 5) {
+                const minutes = parseInt(padded.slice(-7, -5));
+                if (minutes >= 60) return NaN;
+                result += minutes * 60 * 1000;
+            }
+            
+            // Extract hours (remaining digits, if present)
+            if (padded.length > 7) {
+                const hours = parseInt(padded.slice(0, -7));
+                result += hours * 60 * 60 * 1000;
+            }
+            
+            return (isNegative && allowNegative) ? -result : result;
         }
 
         // Assume seconds.milliseconds
