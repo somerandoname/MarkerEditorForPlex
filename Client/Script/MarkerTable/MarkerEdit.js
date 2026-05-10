@@ -76,8 +76,9 @@ class MarkerEdit {
      * Start the edit process for a marker, switching out the static UI for editable elements,
      * and replacing the modified date for confirm/cancel buttons.
      * @param {boolean} startInChapterMode Whether to initialize chapter-edit UI (if we have chapter data).
+     * @param {boolean} [focusEnd=false] Whether to focus the end time input instead of the start time input.
      * @returns {boolean} Whether we actually started editing the marker (i.e. it wasn't already being edited). */
-    onEdit(startInChapterMode) {
+    onEdit(startInChapterMode, focusEnd=false) {
         if (this.editing) {
             return false;
         }
@@ -87,7 +88,7 @@ class MarkerEdit {
         startInChapterMode ||= (this.markerRow.forAdd() && this.#stickyAddSettings.chapterMode());
         this.editing = true;
         this.#buildMarkerType();
-        this.#buildTimeEdit();
+        this.#buildTimeEdit(focusEnd);
         this.#buildConfirmCancel();
         this.#buildChapterSwitch();
         if (startInChapterMode && this.#chapters.length > 0) {
@@ -266,8 +267,9 @@ class MarkerEdit {
     }
 
     /**
-     * Replace the static marker start/end times with editable text fields. */
-    #buildTimeEdit() {
+     * Replace the static marker start/end times with editable text fields.
+     * @param {boolean} [focusEnd=false] Whether to focus the end time input instead of the start time input. */
+    #buildTimeEdit(focusEnd=false) {
         const start = this.markerRow.row().children[1];
         $clear(start);
         start.appendChild(this.buildTimeInput(false /*isEnd*/));
@@ -275,8 +277,9 @@ class MarkerEdit {
         const end = this.markerRow.row().children[2];
         $clear(end);
         end.appendChild(this.buildTimeInput(true /*isEnd*/));
-        $$('input', start).focus();
-        $$('input', start).select();
+        const toFocus = focusEnd ? $$('input', end) : $$('input', start);
+        toFocus.focus();
+        toFocus.select();
     }
 
     /**
@@ -676,13 +679,14 @@ class ThumbnailMarkerEdit extends MarkerEdit {
 
     /**
      * Start an edit session that has thumbnails enabled.
-     * @param {boolean} startInChapterMode */
-    onEdit(startInChapterMode) {
+     * @param {boolean} startInChapterMode
+     * @param {boolean} focusEnd */
+    onEdit(startInChapterMode, focusEnd) {
         // It's easier to just reset TimestampThumbnails between edit sessions than
         // handle proper state changes.
         this.#thumbnails = new TimestampThumbnails(this.markerRow, true /*forEdit*/, this.#getNewTimestamp.bind(this));
 
-        if (!super.onEdit(startInChapterMode)) {
+        if (!super.onEdit(startInChapterMode, focusEnd)) {
             return;
         }
 

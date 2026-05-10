@@ -61,6 +61,14 @@ table .buttonIconAndText {
   width: 80px !important;
 }
 
+.clickableTimePos {
+  cursor: pointer;
+}
+
+.clickableTimePos:hover {
+  text-decoration: underline;
+}
+
 .centeredColumn {
   text-align: center;
 }

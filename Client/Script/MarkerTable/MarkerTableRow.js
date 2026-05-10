@@ -149,6 +149,7 @@ class ExistingMarkerRow extends MarkerRow {
 
         const tableData = this.#tableData(true);
         const timeAttrib = ClientSettings.useThumbnails() ? { class : 'topAlignedPlainText' } : {};
+        timeAttrib.class = (timeAttrib.class || '') + ' clickableTimePos';
         $append(tr,
             $td(tableData[0]),
             $td(tableData[1], timeAttrib),
@@ -157,6 +158,10 @@ class ExistingMarkerRow extends MarkerRow {
             $td(tableData[4], { class : 'centeredColumn topAligned' }));
 
         this.html = tr;
+
+        tr.children[1].addEventListener('click', this.#onEditClick.bind(this));
+        tr.children[2].addEventListener('click', (e) => this.#onEditClick(e, true /*focusEnd*/));
+
         if (this.#markerData.isFinal) {
             tr.children[0].classList.add('italic');
             Tooltip.setTooltip(tr.children[0], 'Final');
@@ -209,13 +214,22 @@ class ExistingMarkerRow extends MarkerRow {
 
     /**
      * Start an edit session, but first, ensure static thumbnails are hidden.
-     * @param {MouseEvent} e */
-    async #onEditClick(e) {
+     * @param {MouseEvent} e
+     * @param {boolean} [focusEnd=false] */
+    async #onEditClick(e, focusEnd=false) {
+        if (typeof focusEnd !== 'boolean') {
+            focusEnd = false;
+        }
+
+        if (this.editor().editing) {
+            return;
+        }
+
         if (this.#thumbnails?.visible()) {
             await this.#thumbnails.toggleThumbnails(null, null, 100);
         }
 
-        this.editor().onEdit(e.shiftKey);
+        this.editor().onEdit(e.shiftKey, focusEnd);
     }
 
     /** Prompts the user before deleting a marker. */
