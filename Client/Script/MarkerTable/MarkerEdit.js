@@ -77,8 +77,9 @@ class MarkerEdit {
      * and replacing the modified date for confirm/cancel buttons.
      * @param {boolean} startInChapterMode Whether to initialize chapter-edit UI (if we have chapter data).
      * @param {boolean} [focusEnd=false] Whether to focus the end time input instead of the start time input.
+     * @param {string} [type=null] The initial marker type to use.
      * @returns {boolean} Whether we actually started editing the marker (i.e. it wasn't already being edited). */
-    onEdit(startInChapterMode, focusEnd=false) {
+    onEdit(startInChapterMode, focusEnd=false, type=null) {
         if (this.editing) {
             return false;
         }
@@ -87,7 +88,7 @@ class MarkerEdit {
         this.#stickyAddSettings = new MarkerAddStickySettings();
         startInChapterMode ||= (this.markerRow.forAdd() && this.#stickyAddSettings.chapterMode());
         this.editing = true;
-        this.#buildMarkerType();
+        this.#buildMarkerType(type);
         this.#buildTimeEdit(focusEnd);
         this.#buildConfirmCancel();
         this.#buildChapterSwitch();
@@ -223,14 +224,15 @@ class MarkerEdit {
     }
 
     /**
-     * Set the first column to be the type of marker (e.g. 'Intro' or 'Credits') */
-    #buildMarkerType() {
+     * Set the first column to be the type of marker (e.g. 'Intro' or 'Credits')
+     * @param {string} [initialType=null] */
+    #buildMarkerType(initialType=null) {
         const span = this.markerRow.row().children[0];
         $clear(span);
         const select = $select(null,
             this.#onMarkerTypeChanged.bind(this),
             { class : 'inlineMarkerType', [Attributes.TableNav] : 'marker-type' });
-        const initialValue = this.markerRow.forAdd() ? this.#stickyAddSettings.markerType() : this.markerRow.markerType();
+        const initialValue = initialType || (this.markerRow.forAdd() ? this.#stickyAddSettings.markerType() : this.markerRow.markerType());
         for (const [title, value] of Object.entries(MarkerType)) {
             const option = $option(title, value);
             if (value === initialValue) {
@@ -680,13 +682,14 @@ class ThumbnailMarkerEdit extends MarkerEdit {
     /**
      * Start an edit session that has thumbnails enabled.
      * @param {boolean} startInChapterMode
-     * @param {boolean} focusEnd */
-    onEdit(startInChapterMode, focusEnd) {
+     * @param {boolean} focusEnd
+     * @param {string} type */
+    onEdit(startInChapterMode, focusEnd, type) {
         // It's easier to just reset TimestampThumbnails between edit sessions than
         // handle proper state changes.
         this.#thumbnails = new TimestampThumbnails(this.markerRow, true /*forEdit*/, this.#getNewTimestamp.bind(this));
 
-        if (!super.onEdit(startInChapterMode, focusEnd)) {
+        if (!super.onEdit(startInChapterMode, focusEnd, type)) {
             return;
         }
 

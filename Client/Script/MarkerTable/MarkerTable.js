@@ -548,13 +548,14 @@ export class MarkerTable {
 
     /**
      * Callback invoked when 'Add Marker' is clicked, creating a new temporary marker row.
-     * @param {KeyboardEvent|MouseEvent} e */
-    onMarkerAdd(e) {
+     * @param {KeyboardEvent|MouseEvent} e
+     * @param {string} [type=null] */
+    onMarkerAdd(e, type=null) {
         const addRow = new NewMarkerRow(this.#parentRow, this.#chapters);
         const tbody = this.#tbody();
         tbody.insertBefore(addRow.row(), tbody.lastChild);
         this.#rows.push(addRow);
-        addRow.editor().onEdit(e.shiftKey || ClientSettings.alwaysChapterMode());
+        addRow.editor().onEdit(e.shiftKey || ClientSettings.alwaysChapterMode(), false /*focusEnd*/, type);
     }
 
     /**

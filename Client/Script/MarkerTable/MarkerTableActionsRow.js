@@ -1,4 +1,5 @@
 import { $append, $span } from '../HtmlHelpers.js';
+import { MarkerType } from '/Shared/MarkerType.js';
 import { Attributes } from '../DataAttributes.js';
 import ButtonCreator from '../ButtonCreator.js';
 import { CopyMarkerOverlay } from './CopyMarkerOverlay.js';
@@ -22,9 +23,6 @@ export class MarkerTableActionsRow {
     #html;
 
     /** @type {HTMLElement} */
-    #addButton;
-
-    /** @type {HTMLElement} */
     #copyButton;
 
     /**
@@ -41,11 +39,17 @@ export class MarkerTableActionsRow {
         }
 
         const buttons = [];
-        this.#addButton = ButtonCreator.textButton(
-            'Add Marker',
-            this.#markerTable.onMarkerAdd.bind(this.#markerTable),
-            { [Attributes.TableNav] : 'new-marker', class : 'markerTableActionButton' });
-        buttons.push(this.#addButton);
+        const buildAdd = (type, label) => {
+            return ButtonCreator.textButton(
+                label,
+                (e) => this.#markerTable.onMarkerAdd(e, type),
+                { [Attributes.TableNav] : `new-marker-${type}`, class : 'markerTableActionButton' });
+        };
+
+        buttons.push(buildAdd(MarkerType.Intro, 'Add Intro'));
+        buttons.push(buildAdd(MarkerType.Credits, 'Add Credits'));
+        buttons.push(buildAdd(MarkerType.Ad, 'Add Ad'));
+
         if (CopyActionEnabled && !this.#parentRow.isMovie()) {
             this.#copyButton = ButtonCreator.textButton(
                 'Copy Marker',
