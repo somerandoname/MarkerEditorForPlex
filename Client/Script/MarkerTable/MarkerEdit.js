@@ -532,17 +532,38 @@ class MarkerEdit {
      * Update the underlying time inputs when chapters change.
      * @param {Event} e */
     #onChapterInputChanged(e) {
-        // TODO: Logic to enable/disable options to prevent selecting a start timestamp greater than the end.
-        // That can get tricky though, e.g. I want to immediately change the intro chapter, but can't because
-        // it's larger than the current end. A better approach may be a 'link' option that allows users to
-        // just specify a single chapter, and it updates the start and end. That's the more natural approach,
-        // but clashes with the marker table's concept of separate starts and ends, and it was easier to keep
-        // them separate for chapters as well in this initial implementation.
-        const index = e.target.value;
-        const valueFromChapter = msToHms(this.#chapters[index][e.target.getAttribute([Attributes.ChapterFn])]);
-        const input = $$('.timeInput', e.target.parentElement.parentElement);
+        const select = e.target;
+        const index = parseInt(select.value);
+        const isEnd = select.getAttribute(Attributes.ChapterFn) === 'end';
+
+        const row = this.markerRow.row();
+        const otherSelect = $$(`.editByChapter[${Attributes.ChapterFn}=${isEnd ? 'start' : 'end'}]`, row);
+        const otherIndex = parseInt(otherSelect.value);
+
+        if (isEnd) {
+            if (index < otherIndex) {
+                otherSelect.value = index;
+                this.#updateTimeInputForChapter(otherSelect);
+            }
+        } else {
+            if (index > otherIndex) {
+                otherSelect.value = index;
+                this.#updateTimeInputForChapter(otherSelect);
+            }
+        }
+
+        this.#updateTimeInputForChapter(select);
+    }
+
+    /**
+     * Update the underlying time input for the given chapter select.
+     * @param {HTMLSelectElement} select */
+    #updateTimeInputForChapter(select) {
+        const index = select.value;
+        const valueFromChapter = msToHms(this.#chapters[index][select.getAttribute(Attributes.ChapterFn)]);
+        const input = $$('.timeInput', select.parentElement.parentElement);
         input.value = valueFromChapter;
-        e.target.title = e.target.children[index].innerText;
+        select.title = select.children[index].innerText;
 
         // Simulate an 'Enter' key to ensure thumbnails are updated if present.
         input.dispatchEvent(new KeyboardEvent('keyup', { key : 'Enter', keyCode : 13 }));
