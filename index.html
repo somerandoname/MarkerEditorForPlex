@@ -132,11 +132,19 @@
         #toggleContainer {
           position: absolute;
           right: 30px;
+          display: flex;
+          flex-direction: row-reverse;
+          gap: 10px;
         }
 
-        #darkModeToggle {
+        #darkModeToggle, #chapterModeToggle {
           position: relative;
-          display: inline-block;
+          display: block;
+          width: 50px;
+          height: 20px;
+        }
+
+        #themeToggleContainer, #chapterToggleContainer {
           width: 50px;
           height: 20px;
         }
@@ -182,6 +190,20 @@
         }
 
         #darkModeCheckbox:checked+.toggle:before {
+          -webkit-transform: translateX(30px);
+          -ms-transform: translateX(30px);
+          transform: translateX(30px);
+        }
+
+        #chapterModeCheckbox:checked+.toggle {
+          background-color: #619161;
+        }
+
+        #chapterModeCheckbox:focus+.toggle {
+          box-shadow: 0 0 1px #619161;
+        }
+
+        #chapterModeCheckbox:checked+.toggle:before {
           -webkit-transform: translateX(30px);
           -ms-transform: translateX(30px);
           transform: translateX(30px);
@@ -234,7 +256,7 @@
             height: 3px;
           }
 
-          #darkModeToggle {
+          #darkModeToggle, #chapterModeToggle {
             display: none;
           }
         }
@@ -247,11 +269,19 @@
         <div id="helpContainer" title="Show Help" tabindex="0">
             <svg id="helpBtn"></svg>
         </div>
-        <div id="toggleContainer" title="Toggle Dark Mode" tabindex="0">
-            <label id="darkModeToggle" for="darkModeCheckbox">
-                <input type="checkbox" name="darkModeCheckbox" id="darkModeCheckbox" title="Toggle Dark Mode">
-                <span class="toggle"></span>
-            </label>
+        <div id="toggleContainer">
+            <div id="themeToggleContainer" title="Toggle Dark Mode" tabindex="0">
+                <label id="darkModeToggle" for="darkModeCheckbox">
+                    <input type="checkbox" name="darkModeCheckbox" id="darkModeCheckbox" title="Toggle Dark Mode">
+                    <span class="toggle"></span>
+                </label>
+            </div>
+            <div id="chapterToggleContainer" title="Default to Chapter Mode" tabindex="0">
+                <label id="chapterModeToggle" for="chapterModeCheckbox">
+                    <input type="checkbox" name="chapterModeCheckbox" id="chapterModeCheckbox" title="Default to Chapter Mode">
+                    <span class="toggle"></span>
+                </label>
+            </div>
         </div>
     </div>
     <div id="intro">

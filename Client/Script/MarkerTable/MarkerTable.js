@@ -554,7 +554,7 @@ export class MarkerTable {
         const tbody = this.#tbody();
         tbody.insertBefore(addRow.row(), tbody.lastChild);
         this.#rows.push(addRow);
-        addRow.editor().onEdit(e.shiftKey);
+        addRow.editor().onEdit(e.shiftKey || ClientSettings.alwaysChapterMode());
     }
 
     /**

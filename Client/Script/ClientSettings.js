@@ -260,6 +260,26 @@ class StickySettingsSetting extends SettingBase {
 }
 
 /**
+ * Setting for determining whether to default to chapter mode when adding new markers. */
+class AlwaysChapterSetting extends SettingBase {
+    /** Whether to default to chapter mode when adding a new marker.
+     * @type {boolean} */
+    alwaysChapter;
+
+    constructor(settings) {
+        super('alwaysChapter');
+        this.alwaysChapter = this.fieldOrDefault(settings, this.settingsKey, false);
+    }
+
+    /**
+     * Add this setting to the given setting object in preparation for serialization.
+     * @param {{string : any}} object The settings object to attach ourselves to. */
+    serialize(object) {
+        object[this.settingsKey] = this.alwaysChapter;
+    }
+}
+
+/**
  * `ClientSettings` is responsible for holding the local user settings for the editor.
  */
 class ClientSettings {
@@ -286,6 +306,10 @@ class ClientSettings {
      * @type {StickySettingsSetting} */
     stickySettings = false;
 
+    /** Whether to default to chapter mode when adding new markers.
+     * @type {AlwaysChapterSetting} */
+    alwaysChapter;
+
     /**
      * Whether user authentication is enabled.
      * @type {boolean} */
@@ -307,6 +331,7 @@ class ClientSettings {
         this.extendedMarkerStats = new ExtendedMarkerStatsSetting(json);
         this.lastSection = new RememberLastSectionSetting(json);
         this.stickySettings = new StickySettingsSetting(json);
+        this.alwaysChapter = new AlwaysChapterSetting(json);
         if (SettingBase.needsSave) {
             Log.info('Not all expected settings were in localStorage. Saving them now.');
             this.save();
@@ -318,6 +343,13 @@ class ClientSettings {
         const toggle = $('#toggleContainer');
         toggle.addEventListener('keydown', clickOnEnterCallback);
         toggle.addEventListener('keydown', this.#toggleKeydown.bind(this));
+        toggle.addEventListener('click', (e) => {
+            if (e.target.id === 'themeToggleContainer') {
+                $('#darkModeCheckbox').click();
+            } else if (e.target.id === 'chapterToggleContainer') {
+                $('#chapterModeCheckbox').click();
+            }
+        });
         $('#settings')?.addEventListener('keydown', clickOnEnterCallback);
     }
 
@@ -334,20 +366,23 @@ class ClientSettings {
         this.extendedMarkerStats.serialize(json);
         this.lastSection.serialize(json);
         this.stickySettings.serialize(json);
+        this.alwaysChapter.serialize(json);
         Log.verbose(json, 'Settings to be serialized');
         return JSON.stringify(json);
     }
 
     /**
-     * Overkill, but also allow arrow keys to adjust the theme, based on the current slider state.
+     * Overkill, but also allow arrow keys to adjust the theme/default input mode, based on the current slider state.
      * @param {KeyboardEvent} e */
     #toggleKeydown(e) {
         if (e.ctrlKey || e.shiftKey || e.altKey) {
             return;
         }
 
+        const isChapter = e.target.id === 'chapterToggleContainer';
         /** @type {HTMLInputElement} */
-        const check = $('#darkModeCheckbox');
+        const check = $(isChapter ? '#chapterModeCheckbox' : '#darkModeCheckbox');
+        if (!check) { return; }
         switch (e.key) {
             case ' ':
                 return check.click(); // Enter is handled by clickOnEnterCallback
@@ -476,6 +511,14 @@ class ClientSettingsUI {
             this.#settingsManager.stickySetting(),
             'Choose how user choices are preserved, if at all. E.g. if you enter chapter edit mode when adding a marker, ' +
             'this setting determines whether chapter edit mode is entered automatically the next time you add a marker.'
+        ));
+
+        options.push(this.#buildSettingCheckbox(
+            'Default to Chapter Mode',
+            'alwaysChapterSetting',
+            this.#settingsManager.alwaysChapterMode(),
+            'When adding a new marker, automatically enter chapter mode (if chapters are available). ' +
+            'This only affects new markers, editing existing markers will still default to timestamp mode.'
         ));
 
         options.push($hr());
@@ -812,7 +855,8 @@ class ClientSettingsUI {
 
         shouldResetView = this.#updateSetting('showThumbnailsSetting', 'useThumbnails', 'setThumbnails')
                        || this.#updateSetting('collapseThumbnailsSetting', 'collapseThumbnails', 'setCollapseThumbnails')
-                       || this.#updateSetting('extendedStatsSetting', 'showExtendedMarkerInfo', 'setExtendedStats');
+                       || this.#updateSetting('extendedStatsSetting', 'showExtendedMarkerInfo', 'setExtendedStats')
+                       || this.#updateSetting('alwaysChapterSetting', 'alwaysChapterMode', 'setAlwaysChapterMode');
 
         // autoload doesn't affect the current view, no need to reset.
         this.#updateSetting('autoloadThumbnailSetting', 'autoLoadThumbnails', 'setAutoLoadThumbnails');
@@ -868,6 +912,10 @@ class SettingsManager {
     /** The theme toggle that lives outside of the settings dialog.
      * @type {HTMLInputElement} */
     #checkbox;
+
+    /** The chapter mode toggle that lives outside of the settings dialog.
+     * @type {HTMLInputElement} */
+    #chapterCheckbox;
 
     /** The UI manager that handles displaying the settings dialog.
      * @type {ClientSettingsUI} */
@@ -939,6 +987,14 @@ class SettingsManager {
         this.#checkbox.checked = this.isDarkTheme();
         this.#checkbox.addEventListener('change', (e) => this.toggleTheme(e.target.checked, true /*manual*/));
 
+        this.#chapterCheckbox = $('#chapterModeCheckbox');
+        if (this.#chapterCheckbox) {
+            this.#chapterCheckbox.checked = this.alwaysChapterMode();
+            this.#chapterCheckbox.addEventListener('change', (e) => {
+                this.setAlwaysChapterMode(e.target.checked);
+            });
+        }
+
         Theme.setDarkTheme(this.isDarkTheme());
         this.toggleTheme(this.isDarkTheme(), this.isThemeUserSet());
 
@@ -980,6 +1036,20 @@ class SettingsManager {
 
     /** @returns Whether the server doesn't have preview thumbnails enabled. */
     thumbnailsBlockedByServer() { return this.#settings.previewThumbnails.blocked(); }
+
+    /** @returns Whether we should default to chapter mode when adding new markers. */
+    alwaysChapterMode() { return this.#settings.alwaysChapter.alwaysChapter; }
+
+    /** Sets whether we should default to chapter mode when adding new markers.
+     * @param {boolean} alwaysChapter */
+    setAlwaysChapterMode(alwaysChapter) {
+        this.#settings.alwaysChapter.alwaysChapter = alwaysChapter;
+        if (this.#chapterCheckbox) {
+            this.#chapterCheckbox.checked = alwaysChapter;
+        }
+
+        this.#settings.save();
+    }
 
     /**
      * Sets whether thumbnails should be displayed when adding/editing markers.
